@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 3. 툴 레이더</title>
+    <style>
+        /* [Toss Style Design System] */
+        :root {
+            --toss-blue: #3182F6;
+            --toss-light-blue: #E8F3FF;
+            --toss-grey-bg: #F2F4F6;
+            --text-black: #191F28;
+            --text-grey: #8B95A1;
+            --white: #FFFFFF;
+            
+            /* Radius & Spacing */
+            --radius-L: 24px;
+            --radius-M: 16px;
+            
+            /* Brand Colors */
+            --gpt-green: #10A37F;
+            --ms-blue: #0078D4;
+            --gemini-purple: #8E44AD;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; -webkit-font-smoothing: antialiased; }
+
+        body { 
+            margin: 0; 
+            background-color: #E8EBED; 
+            display: flex; 
+            justify-content: center; 
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            width: 100%; max-width: 600px; background-color: var(--white); min-height: 100vh;
+            padding-bottom: 120px; position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+
+        /* [Linked] Navigation Header */
+        .nav-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 20px; border-bottom: 1px solid #f2f2f2;
+            background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .nav-side {
+            font-size: 14px; color: var(--text-grey); text-decoration: none; cursor: pointer;
+            width: 80px; transition: 0.2s;
+        }
+        .nav-side.prev { text-align: left; }
+        .nav-side.next { text-align: right; color: var(--toss-blue); font-weight: 600; }
+        .nav-side:hover { opacity: 0.7; }
+        .nav-center { font-size: 16px; font-weight: 700; color: var(--text-black); text-align: center; }
+
+
+        /* Utils */
+        .section { padding: 40px 24px; border-top: 12px solid var(--toss-grey-bg); }
+        .section-title { font-size: 22px; font-weight: 700; margin-bottom: 12px; color: var(--text-black); }
+        .section-desc { font-size: 16px; color: var(--text-grey); margin-bottom: 24px; line-height: 1.5; }
+        a { text-decoration: none; cursor: pointer; }
+
+        /* 1. Hero */
+        .hero { padding: 50px 24px 40px; text-align: center; }
+        .hero-icon { font-size: 60px; margin-bottom: 20px; display: inline-block; animation: float 3s infinite ease-in-out; }
+        .hero h1 { font-size: 30px; font-weight: 800; margin-bottom: 16px; line-height: 1.35; color: var(--text-black); }
+        .hero p { font-size: 17px; color: var(--text-grey); line-height: 1.6; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Pain Point Box */
+        .visual-pain-area {
+            margin: 0 24px 40px; background: #FFF5F5; border-radius: var(--radius-M);
+            padding: 30px 0; text-align: center; position: relative; overflow: hidden;
+        }
+        .pain-stage { display: flex; justify-content: center; align-items: center; gap: 40px; margin-bottom: 20px; height: 60px; }
+        .icon-box { font-size: 40px; position: relative; z-index: 2; }
+        .file-icon { position: absolute; font-size: 20px; left: 50%; top: 50%; animation: copyFail 2s infinite ease-in-out; }
+        @keyframes copyFail {
+            0% { transform: translate(-50px, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(30px, -50%) scale(1); opacity: 1; }
+            60% { transform: translate(25px, -50%) scale(1.2); opacity: 1; }
+            80% { transform: translate(-50px, -50%) scale(0); opacity: 0; }
+            100% { transform: translate(-50px, -50%) scale(0); opacity: 0; }
+        }
+        .pain-msg { font-size: 16px; font-weight: 700; color: #E03E3E; line-height: 1.5; }
+        .pain-sub { font-size: 14px; color: #E03E3E; opacity: 0.7; margin-top: 4px; }
+        .bridge-text { text-align: center; color: var(--text-grey); font-size: 15px; margin-bottom: 40px; }
+
+
+        /* 2. Logic Steps */
+        .logic-step-container { position: relative; padding-left: 20px; margin-top: 20px; }
+        .logic-step-container::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 2px; background: #E5E8EB; z-index: 0; }
+        .logic-step { position: relative; margin-bottom: 30px; padding-left: 24px; z-index: 1; }
+        .step-marker { position: absolute; left: -20px; width: 20px; height: 20px; background: var(--toss-blue); border: 4px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #E5E8EB; }
+        .step-label { font-size: 13px; font-weight: 700; color: var(--toss-blue); margin-bottom: 4px; display: block; }
+        .step-title { font-size: 18px; font-weight: 700; color: var(--text-black); margin-bottom: 8px; }
+        .step-desc { font-size: 15px; color: #555; line-height: 1.5; background: #FAFAFA; padding: 12px; border-radius: 12px; }
+
+        /* 3. The Big 3 Cards */
+        .model-card-container { display: flex; flex-direction: column; gap: 16px; margin-top: 10px; }
+        .model-card { border: 1px solid #E5E8EB; border-radius: var(--radius-M); padding: 24px; transition: all 0.2s; position: relative; overflow: hidden; background: white; }
+        .model-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+        .model-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+        .model-card.gpt::before { background: var(--gpt-green); }
+        .model-card.ms::before { background: var(--ms-blue); }
+        .model-card.gemini::before { background: linear-gradient(to bottom, #4E80EE, #DB5B60); }
+        .m-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .m-name { font-size: 18px; font-weight: 800; color: var(--text-black); }
+        .m-desc { font-size: 15px; color: #555; line-height: 1.5; margin-bottom: 20px; }
+        .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+        .tag { font-size: 12px; padding: 4px 8px; border-radius: 4px; background: #f2f2f2; color: #666; font-weight: 600; }
+        .try-btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 12px; border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none; }
+        .try-btn.gpt { background: #E5F6F1; color: var(--gpt-green); }
+        .try-btn.ms { background: #E6F2FA; color: var(--ms-blue); }
+        .try-btn.gemini { background: #F3E5F5; color: #8E44AD; }
+
+
+        /* 4. Matcher */
+        .selector-box { background: white; border: 1px solid #eee; border-radius: var(--radius-M); padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+        .q-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: var(--text-black); }
+        .option-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+        .option-btn { padding: 10px 14px; border-radius: 20px; border: 1px solid #E5E8EB; background: white; color: var(--text-grey); font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 14px; }
+        .option-btn.selected { background: var(--text-black); color: white; border-color: var(--text-black); }
+        .rec-container { background: var(--toss-grey-bg); border-radius: var(--radius-M); padding: 20px; display: none; animation: fadeUp 0.3s; }
+        .rec-container.show { display: block; }
+        .rec-header { font-size: 13px; font-weight: 700; color: var(--text-grey); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .tool-option { background: white; border-radius: 12px; padding: 16px; margin-bottom: 10px; border: 1px solid transparent; transition: 0.2s; }
+        .to-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .to-name { font-size: 16px; font-weight: 800; color: var(--text-black); }
+        .to-badge { font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+        .to-badge.gen { background: #E8F3FF; color: var(--toss-blue); }
+        .to-badge.spec { background: #FFF3E0; color: #FF9800; }
+        .to-desc { font-size: 14px; color: #555; line-height: 1.4; margin-bottom: 12px; }
+        .to-link { display: block; width: 100%; text-align: center; padding: 8px; background: #F9FAFB; border-radius: 8px; font-size: 13px; font-weight: 600; color: #333; border: 1px solid #eee; text-decoration: none; }
+        .to-link:hover { background: #eee; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+
+        /* 5. Trend Box */
+        .trend-box { background-color: #1B1D25 !important; border-radius: var(--radius-M); padding: 24px; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .trend-badge { display: inline-block; padding: 6px 12px; background: rgba(255,255,255,0.15); border-radius: 20px; font-size: 12px; font-weight: 700; margin-bottom: 16px; color: #4CD964; }
+        .trend-title { font-size: 18px; font-weight: 700; margin-bottom: 12px; color: #FFFFFF; }
+        .trend-desc { font-size: 15px; color: #D1D6DB; line-height: 1.6; margin-bottom: 30px; }
+        
+        .special-tools {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+        }
+        .tool-chip {
+            background: rgba(255,255,255,0.1); padding: 16px 12px; border-radius: 12px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+            text-decoration: none; transition: 0.2s; cursor: pointer; border: 1px solid rgba(255,255,255,0.05); width: 100%;
+        }
+        .tool-chip:hover { background: rgba(255,255,255,0.2); transform: translateY(-4px); }
+        .tc-icon { font-size: 24px; margin-bottom: 4px; }
+        .tc-name { font-size: 13px; font-weight: 700; color: white; }
+        .tc-sub { font-size: 11px; color: #999; }
+
+        /* Footer */
+        .sticky-footer {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 600px; padding: 20px 24px 34px;
+            background: linear-gradient(to top, white 80%, transparent); z-index: 100;
+        }
+        .next-btn {
+            width: 100%; background: var(--text-black); color: white; border: none;
+            padding: 18px; border-radius: 18px; font-size: 17px; font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="nav-header">
+        <a href="chapter2.html" class="nav-side prev">← Ch 2.</a>
+        <div class="nav-center">Ch 3. 툴 레이더</div>
+        <a href="chapter4.html" class="nav-side next">Ch 4. →</a>
+    </div>
+
+    <section class="hero">
+        <div class="hero-icon">🧭</div>
+        <h1>프롬프트 준비되셨죠?<br>이제 '선수'를 고를 차례입니다.</h1>
+        <p>주문법이 좋아도 번지수가 틀리면 안 되죠.<br>내 상황에 딱 맞는 AI를 찾아보세요.</p>
+    </section>
+
+    <div class="visual-pain-area">
+        <div class="pain-stage">
+            <div class="icon-box">📊</div> <div class="file-icon">📄</div> <div class="icon-box">🤖</div> </div>
+        <div class="pain-msg">"엑셀 복붙하다가 하루 다 가네..."</div>
+        <div class="pain-sub">혹시 이렇게 고생하고 계신가요?</div>
+    </div>
+    <div class="bridge-text">
+        그건 AI 잘못이 아닙니다. <b>파일이 있는 곳</b>으로 AI를 불러야 합니다.
+    </div>
+
+
+    <section class="section">
+        <div class="section-title">툴 결정 3단계 공식</div>
+        <div class="section-desc">이 순서대로만 생각하면 고민이 사라집니다.</div>
+
+        <div class="logic-step-container">
+            <div class="logic-step">
+                <div class="step-marker"></div>
+                <span class="step-label">STEP 1. 환경</span>
+                <div class="step-title">자료가 어디에 있나요?</div>
+                <div class="step-desc">문서나 메일이 있는 곳에서 곧장 부르는 게 1순위입니다. (예: Word → Copilot)</div>
+            </div>
+            <div class="logic-step">
+                <div class="step-marker"></div>
+                <span class="step-label">STEP 2. 작업</span>
+                <div class="step-title">어떤 일을 하나요?</div>
+                <div class="step-desc">
+                    • <b>0→1 (생성):</b> 맨땅에 헤딩은 ChatGPT<br>
+                    • <b>1→1.5 (다듬기):</b> 문서 있는 곳의 AI<br>
+                    • <b>검색/리서치:</b> 웹 검색이 강력한 AI
+                </div>
+            </div>
+            <div class="logic-step">
+                <div class="step-marker"></div>
+                <span class="step-label">STEP 3. 규칙</span>
+                <div class="step-title">보안 이슈가 있나요?</div>
+                <div class="step-desc">회사 데이터는 반드시 <b>'회사 계정'</b>으로만 다뤄야 합니다.</div>
+            </div>
+        </div>
+    </section>
+
+
+    <section class="section">
+        <div class="section-title">범용 AI 3대장</div>
+        <div class="section-desc">가장 기본이 되는 '육각형 인재'들입니다.</div>
+
+        <div class="model-card-container">
+            <div class="model-card gpt">
+                <div class="m-header"><div class="m-name">🧠 ChatGPT 계열</div><span style="font-size:20px;">🤖</span></div>
+                <div class="m-desc"><b>"맨땅에 헤딩할 때"</b><br>창의력 대장. DALL-E로 이미지도 잘 그립니다.</div>
+                <div class="tag-row"><span class="tag">#아이디어</span><span class="tag">#이미지생성</span></div>
+                <a href="https://chat.openai.com" target="_blank" class="try-btn gpt">ChatGPT 써보러 가기 ↗</a>
+            </div>
+            <div class="model-card ms">
+                <div class="m-header"><div class="m-name">👔 M365 Copilot</div><span style="font-size:20px;">🟦</span></div>
+                <div class="m-desc"><b>"오피스 문서 작업할 때"</b><br>Word, Excel, PPT 안에서 바로 부르세요.</div>
+                <div class="tag-row"><span class="tag">#보고서</span><span class="tag">#엑셀분석</span></div>
+                <a href="https://copilot.microsoft.com" target="_blank" class="try-btn ms">Copilot 써보러 가기 ↗</a>
+            </div>
+            <div class="model-card gemini">
+                <div class="m-header"><div class="m-name">✨ Google Gemini</div><span style="font-size:20px;">☁️</span></div>
+                <div class="m-desc"><b>"구글 자료 & 긴 문서"</b><br>수백 장짜리 PDF나 논문 분석에 강합니다.</div>
+                <div class="tag-row"><span class="tag">#PDF분석</span><span class="tag">#구글연동</span></div>
+                <a href="https://gemini.google.com" target="_blank" class="try-btn gemini">Gemini 써보러 가기 ↗</a>
+            </div>
+        </div>
+    </section>
+
+
+    <section class="section">
+        <div class="section-title">직접 골라보세요 (Matcher)</div>
+        <div class="section-desc">조건을 선택하면 최적의 조합을 추천합니다.</div>
+
+        <div class="selector-box">
+            <div class="q-title">Q1. 가지고 있는 자료(Input)는?</div>
+            <div class="option-group" id="q1-group">
+                <button class="option-btn" onclick="selectInput('text')">📄 텍스트/문서</button>
+                <button class="option-btn" onclick="selectInput('pdf')">📑 PDF/논문</button>
+                <button class="option-btn" onclick="selectInput('search')">🌐 인터넷(검색)</button>
+                <button class="option-btn" onclick="selectInput('none')">💭 없음(아이디어)</button>
+            </div>
+
+            <div class="q-title">Q2. 하려는 작업(Task)은?</div>
+            <div class="option-group" id="q2-group">
+                <button class="option-btn" onclick="selectTask('write')">✍️ 글쓰기/요약</button>
+                <button class="option-btn" onclick="selectTask('image')">🎨 이미지 생성</button>
+                <button class="option-btn" onclick="selectTask('research')">🔎 자료 조사</button>
+                <button class="option-btn" onclick="selectTask('code')">💻 코딩/분석</button>
+            </div>
+
+            <div id="result-area" class="rec-container">
+                <div class="rec-header">Recommended AI Tools</div>
+                <div id="rec-content">
+                    </div>
+            </div>
+        </div>
+    </section>
+
+
+    <section class="section">
+        <div class="section-title">💡 더 깊이 알고 싶다면?</div>
+        
+        <div class="trend-box">
+            <span class="trend-badge">TREND INSIGHT</span>
+            <div class="trend-title">범용 vs 전용, 경계가 흐려집니다</div>
+            <div class="trend-desc">
+                최근엔 <b>범용 AI(ChatGPT 등)가 너무 똑똑해져서</b> 웬만한 전문 작업도 다 해냅니다. 일단 범용 AI로 시작하고, 부족할 때 전용 툴을 찾으세요.
+            </div>
+
+            <div style="font-size:13px; color:#999; margin-bottom:12px; font-weight:700;">전용 툴 바로가기</div>
+            <div class="special-tools">
+                <a href="https://cursor.com" target="_blank" class="tool-chip">
+                    <span class="tc-icon">💻</span><span class="tc-name">Cursor</span><span class="tc-sub">코딩 전용</span>
+                </a>
+                <a href="https://www.midjourney.com" target="_blank" class="tool-chip">
+                    <span class="tc-icon">🎨</span><span class="tc-name">Midjourney</span><span class="tc-sub">고퀄리티 이미지</span>
+                </a>
+                <a href="https://www.perplexity.ai" target="_blank" class="tool-chip">
+                    <span class="tc-icon">🔍</span><span class="tc-name">Perplexity</span><span class="tc-sub">출처 검색</span>
+                </a>
+                <a href="https://www.harvey.ai" target="_blank" class="tool-chip">
+                    <span class="tc-icon">⚖️</span><span class="tc-name">Harvey</span><span class="tc-sub">법률 분석</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="sticky-footer">
+        <button class="next-btn" onclick="location.href='chapter4.html'">
+            내 툴 정했으니, 업무 해부하러 가기 🔪
+        </button>
+    </div>
+
+</div>
+
+<script>
+    let curInput = '';
+    let curTask = '';
+
+    function selectInput(val) {
+        document.querySelectorAll('#q1-group .option-btn').forEach(b => b.classList.remove('selected'));
+        event.target.classList.add('selected');
+        curInput = val;
+        calcResult();
+    }
+
+    function selectTask(val) {
+        document.querySelectorAll('#q2-group .option-btn').forEach(b => b.classList.remove('selected'));
+        event.target.classList.add('selected');
+        curTask = val;
+        calcResult();
+    }
+
+    // 카드 생성기
+    function makeCard(name, badge, badgeClass, desc, link) {
+        return `
+        <div class="tool-option">
+            <div class="to-head">
+                <div class="to-name">${name}</div>
+                <div class="to-badge ${badgeClass}">${badge}</div>
+            </div>
+            <div class="to-desc">${desc}</div>
+            <a href="${link}" target="_blank" class="to-link">바로가기 ↗</a>
+        </div>
+        `;
+    }
+
+    function calcResult() {
+        if(!curInput || !curTask) return;
+
+        const container = document.getElementById('result-area');
+        const content = document.getElementById('rec-content');
+        container.classList.add('show');
+        content.innerHTML = ''; 
+
+        let html = '';
+
+        // 1. Image
+        if(curTask === 'image') {
+            html += makeCard("ChatGPT (DALL-E)", "범용/쉬움", "gen", "대화하듯 편하게 이미지를 만들고 싶다면 가장 좋습니다.", "https://chat.openai.com");
+            html += makeCard("Midjourney", "전용/고퀄리티", "spec", "사진 같은 리얼리티나 예술적인 퀄리티가 필요하다면 필수입니다.", "https://www.midjourney.com");
+        }
+        // 2. Search / Research
+        else if(curInput === 'search' || curTask === 'research') {
+            html += makeCard("Perplexity", "검색 전용", "spec", "답변마다 정확한 출처(논문, 기사)를 달아줍니다. 리서치 1티어.", "https://www.perplexity.ai");
+            html += makeCard("Gemini", "구글 연동", "gen", "구글 검색 결과와 유튜브 내용까지 한 번에 요약해줍니다.", "https://gemini.google.com");
+        }
+        // 3. PDF / Long Doc
+        else if(curInput === 'pdf') {
+            html += makeCard("Google Gemini", "대용량 처리", "gen", "수백 페이지 논문이나 책 한 권을 통째로 넣어도 기억합니다.", "https://gemini.google.com");
+            html += makeCard("Claude", "뉘앙스 분석", "spec", "긴 글의 맥락과 미묘한 뉘앙스를 파악하는 능력이 탁월합니다.", "https://claude.ai");
+        }
+        // 4. Code
+        else if(curTask === 'code') {
+            html += makeCard("Cursor", "개발자 전용", "spec", "VS Code 기반의 AI 에디터. 프로젝트 전체를 이해하고 코딩합니다.", "https://cursor.com");
+            html += makeCard("ChatGPT", "코드 스니펫", "gen", "간단한 함수 작성이나 에러 코드 수정은 여기로 충분합니다.", "https://chat.openai.com");
+        }
+        // 5. Writing / General
+        else {
+             if(curInput === 'none') {
+                html += makeCard("ChatGPT", "아이디어 뱅크", "gen", "아무것도 없는 백지 상태에서 브레인스토밍하기 가장 좋습니다.", "https://chat.openai.com");
+             } else {
+                html += makeCard("M365 Copilot", "오피스 내장", "gen", "워드/엑셀 파일이 열려있다면 앱 안에서 바로 부르세요.", "https://copilot.microsoft.com");
+                html += makeCard("Gemini", "구글 생태계", "gen", "구글 닥스/메일을 쓰고 있다면 탭 전환 없이 바로 쓰세요.", "https://gemini.google.com");
+             }
+        }
+
+        content.innerHTML = html;
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 4. 업무 해부 워크숍</title>
+    <style>
+        /* [Toss Style Design System] */
+        :root {
+            --toss-blue: #3182F6;
+            --toss-bg: #F2F4F6;
+            --toss-dark-bg: #1B1D25;
+            --text-black: #191F28;
+            --text-grey: #8B95A1;
+            --white: #FFFFFF;
+            --green: #4CD964;
+            --yellow: #FFCC00;
+            --radius-L: 24px;
+            --radius-M: 16px;
+            
+            /* Brand Colors */
+            --gpt-color: #10A37F;
+            --gemini-grad: linear-gradient(135deg, #4E80EE, #DB5B60);
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
+        body { margin: 0; background-color: #E8EBED; display: flex; justify-content: center; min-height: 100vh; }
+        
+        .app-container {
+            width: 100%; max-width: 600px; background-color: var(--white); min-height: 100vh;
+            padding-bottom: 120px; box-shadow: 0 0 20px rgba(0,0,0,0.05); position: relative;
+        }
+
+        /* Header */
+        .nav-header {
+            display: flex; justify-content: space-between; align-items: center; padding: 16px 20px;
+            border-bottom: 1px solid #f2f2f2; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .nav-side { font-size: 14px; color: var(--text-grey); text-decoration: none; width: 80px; transition: 0.2s; cursor: pointer;}
+        .nav-side:hover { opacity: 0.7; }
+        .nav-side.next { text-align: right; color: var(--toss-blue); font-weight: 600; }
+        .nav-center { font-size: 16px; font-weight: 700; color: var(--text-black); }
+
+        /* Section Utils */
+        .section { padding: 40px 24px; border-top: 12px solid var(--toss-bg); }
+        .section-title { font-size: 22px; font-weight: 800; margin-bottom: 10px; color: var(--text-black); line-height: 1.3;}
+        .section-desc { font-size: 16px; color: var(--text-grey); line-height: 1.5; margin-bottom: 24px; }
+
+        /* 1. Intro (Job Slicing Visual - Restored) */
+        .hero { padding: 60px 24px 40px; text-align: center; }
+        
+        /* 조각 애니메이션 스타일 */
+        .slice-visual {
+            display: flex; justify-content: center; gap: 6px; margin-bottom: 30px;
+            height: 60px; align-items: flex-end;
+        }
+        .slice-chunk {
+            width: 20px; height: 50px; background: #E5E8EB; border-radius: 4px;
+            transition: all 0.5s;
+        }
+        /* 2번째 조각만 파란색으로 위로 올라감 (AI가 가져감) */
+        .slice-chunk.active { 
+            background: var(--toss-blue); 
+            animation: pickMe 2s infinite ease-in-out;
+        }
+        
+        @keyframes pickMe { 
+            0% { transform: translateY(0); } 
+            50% { transform: translateY(-15px); } 
+            100% { transform: translateY(0); } 
+        }
+
+        .hero h1 { font-size: 28px; font-weight: 800; line-height: 1.3; margin-bottom: 12px; }
+        .hero p { font-size: 16px; color: var(--text-grey); line-height: 1.5; }
+
+
+        /* 2. Criteria */
+        .criteria-card {
+            background: var(--white); border: 1px solid #eee; border-radius: var(--radius-M);
+            padding: 24px; margin-bottom: 12px; /* Fixed Layout */
+        }
+        .cri-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .cri-icon { font-size: 24px; }
+        .cri-title { font-size: 17px; font-weight: 700; color: var(--text-black); }
+        .cri-desc { font-size: 14px; color: #555; line-height: 1.5; margin-bottom: 12px;}
+        .cri-detail { 
+            font-size: 13px; color: var(--toss-blue); background: #F9FAFB; border-radius: 8px; 
+            padding: 12px; font-weight: 600;
+        }
+
+        /* 3. Workshop */
+        .sample-btn {
+            background: #E8F3FF; border: none; color: var(--toss-blue); padding: 8px 16px; border-radius: 20px;
+            font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 16px;
+        }
+        .input-box {
+            width: 100%; padding: 14px; font-size: 16px; border: 1px solid #E5E8EB; border-radius: 14px;
+            margin-bottom: 12px; transition: 0.2s; background: #FAFAFA;
+        }
+        .input-box:focus { border-color: var(--toss-blue); background: white; outline: none; }
+        
+        .task-card {
+            background: var(--white); border: 2px solid #eee; border-radius: 16px; padding: 20px;
+            margin-bottom: 16px; transition: 0.3s; position: relative; overflow: hidden;
+        }
+        .task-card.level-0 { border-color: #eee; }
+        .task-card.level-1 { border-color: var(--yellow); background: #FFFDF5; }
+        .task-card.level-2 { border-color: var(--green); background: #F2FDF5; } 
+        
+        .card-top { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .step-badge { font-size: 11px; font-weight: 700; background:#eee; padding:4px 8px; border-radius:6px; color:#666; }
+        .ai-badge { font-size: 11px; font-weight: 700; color: var(--green); opacity: 0; transition:0.2s; }
+        .task-card.level-2 .ai-badge { opacity: 1; }
+        .task-text { font-size: 18px; font-weight: 700; color: var(--text-black); margin-bottom: 16px; }
+        .check-row { display: flex; gap: 8px; }
+        .check-btn {
+            flex: 1; padding: 12px 0; border: 1px solid #E5E8EB; border-radius: 10px; background: white;
+            font-size: 13px; color: #888; font-weight: 600; cursor: pointer; text-align: center; transition: 0.2s;
+        }
+        .check-btn:hover { background: #f9f9f9; }
+        .check-btn.active { background: var(--text-black); color: white; border-color: var(--text-black); }
+
+
+        /* 4. Custom AI Explainer */
+        .explainer-box {
+            background-color: var(--toss-dark-bg); color: white; padding: 24px; border-radius: 20px; margin-bottom: 20px;
+        }
+        .ex-nav { display: flex; gap: 8px; margin-bottom: 20px; }
+        .ex-btn {
+            flex: 1; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1);
+            color: #888; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .ex-btn.active { background: white; color: black; border-color: white; }
+        
+        .ex-content { display: none; animation: fadeIn 0.3s; }
+        .ex-content.show { display: block; }
+        .ex-desc { font-size: 14px; color: #ccc; line-height: 1.6; margin-bottom: 16px; }
+        
+        .ex-link-btn {
+            display: flex; align-items: center; justify-content: center; width: 100%; padding: 14px;
+            border-radius: 12px; color: white; font-weight: 700; font-size: 15px; 
+            text-decoration: none; margin-top: 20px; transition: 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .ex-link-btn.gpt { background-color: var(--gpt-color); }
+        .ex-link-btn.gem { background: var(--gemini-grad); }
+        .ex-link-btn:hover { transform: translateY(-2px); opacity: 0.9; }
+
+        /* UI Schematic (Real-UI lookalike) */
+        .ui-label { font-size: 10px; color: #888; margin-bottom: 4px; display: block; }
+        .ui-input-fake { height: 30px; border-radius: 6px; margin-bottom: 10px; }
+        
+        /* GPT UI */
+        .ui-gpt-container { background: white; border-radius: 10px; padding: 15px; display: flex; gap: 15px; color: #333; font-family: sans-serif; }
+        .ui-gpt-left { flex: 1; }
+        .ui-gpt-right { flex: 1; border-left: 1px solid #eee; padding-left: 15px; display: flex; align-items: center; justify-content: center; }
+        .ui-gpt-tab { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 5px;}
+        .ui-tab-item { font-size: 10px; font-weight: bold; color: #999; }
+        .ui-tab-item.active { color: #333; }
+        .ui-gpt-input { background: white; border: 1px solid #ddd; }
+        
+        /* [Highlight] GPT Area */
+        .ui-gpt-area { 
+            background: rgba(16, 163, 127, 0.05); /* 연한 초록 배경 */
+            border: 2px dashed var(--gpt-color); /* 두꺼운 점선 */
+            height: 60px; position: relative; border-radius: 6px;
+        }
+        .ui-gpt-area::after { 
+            content: '여기에 복사한 프롬프트를 붙여넣으세요'; 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 10px; font-weight: 700; color: var(--gpt-color); width: 100%; text-align: center;
+        }
+
+        /* Gem UI */
+        .ui-gem-container { background: #1e1e1e; border-radius: 10px; padding: 15px; display: flex; gap: 15px; color: #e3e3e3; border: 1px solid #333; font-family: sans-serif;}
+        .ui-gem-left { flex: 1; }
+        .ui-gem-right { flex: 1; background: #000; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .ui-gem-header { font-size: 12px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 5px; }
+        .ui-gem-input { background: #2a2a2a; border: none; color: white;}
+        
+        /* [Highlight] Gem Area */
+        .ui-gem-area { 
+            background: rgba(174, 112, 247, 0.1); /* 연한 보라 배경 */
+            border: 2px dashed #AE70F7; /* 두꺼운 점선 */
+            height: 70px; position: relative; border-radius: 6px; margin-bottom: 10px;
+        }
+        .ui-gem-area::after { 
+            content: '여기에 복사한 프롬프트를 붙여넣으세요'; 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            font-size: 10px; font-weight: 700; color: #AE70F7; width: 100%; text-align: center;
+        }
+        .ui-gem-knowledge { height: 25px; background: #2a2a2a; border-radius: 6px; display: flex; align-items: center; padding: 0 10px; font-size: 9px; color: #888; justify-content: space-between;}
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+
+        /* 5. ID Card */
+        .id-card-container { perspective: 1000px; margin-top: 20px; cursor: pointer; }
+        .id-card {
+            background: linear-gradient(135deg, #3182F6, #1B64DA); color: white;
+            border-radius: 20px; box-shadow: 0 10px 20px rgba(49, 130, 246, 0.3);
+            position: relative; transition: transform 0.8s; transform-style: preserve-3d;
+            height: 240px;
+        }
+        .id-card.flipped { transform: rotateY(180deg); }
+        .id-front, .id-back {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            padding: 24px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .id-back { background: #1B1D25; transform: rotateY(180deg); border-radius: 20px; justify-content: start; padding: 20px; }
+        .id-header { display: flex; justify-content: space-between; align-items: start; }
+        .chip-white { background: rgba(255,255,255,0.25); padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+        .id-role { font-size: 22px; font-weight: 800; line-height: 1.3; margin-top: 10px; }
+        .id-desc { font-size: 13px; opacity: 0.9; line-height: 1.5; margin-top: 8px; }
+        .flip-hint { font-size: 12px; opacity: 0.7; align-self: flex-end; display: flex; align-items: center; gap: 4px; }
+        .prompt-box {
+            background: rgba(255,255,255,0.1); border-radius: 8px; padding: 12px;
+            font-size: 11px; color: #ddd; line-height: 1.5; text-align: left; width: 100%; height: 130px; overflow-y: auto;
+            font-family: monospace; border: 1px dashed #555; white-space: pre-wrap;
+        }
+        .copy-btn-sm {
+            margin-top: 10px; background: var(--green); color: white; border: none; width: 100%;
+            padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+        }
+
+        /* Footer */
+        .sticky-footer {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 600px; padding: 20px 24px 34px;
+            background: linear-gradient(to top, white 80%, transparent); z-index: 100;
+        }
+        .cta-btn {
+            width: 100%; background: var(--text-black); color: white; border: none; padding: 18px; border-radius: 18px;
+            font-size: 17px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer;
+        }
+        #toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.85); color: white; padding: 12px 24px; border-radius: 30px;
+            font-size: 15px; font-weight: 600; opacity: 0; visibility: hidden; transition: 0.3s; z-index: 200;
+        }
+        #toast.show { opacity: 1; visibility: visible; bottom: 110px; }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <div class="nav-header">
+        <a href="chapter3.html" class="nav-side">← Ch 3.</a>
+        <div class="nav-center">Ch 4. 업무 해부</div>
+        <a href="chapter5.html" class="nav-side next">Ch 5. →</a>
+    </div>
+
+    <section class="hero">
+        <div class="slice-visual">
+            <div class="slice-chunk"></div>
+            <div class="slice-chunk active"></div> 
+            <div class="slice-chunk"></div>
+            <div class="slice-chunk"></div>
+        </div>
+        <h1>AI가 내 직업을 뺏을까요?</h1>
+        <p>"걱정 마세요. AI는 내 업무 중<br><b>'지루한 조각'</b>만 가져갑니다."</p>
+    </section>
+
+    <section class="section" style="border-top:none; padding-top:0;">
+        <div class="section-title">일을 맡기는 기준 3가지</div>
+        <div class="section-desc">아무 일이나 맡기지 마세요.<br>AI 인턴은 이 3가지 일만 잘합니다.</div>
+        
+        <div class="criteria-card">
+            <div class="cri-head"><span class="cri-icon">🔁</span><span class="cri-title">반복적인가?</span></div>
+            <div class="cri-desc">어쩌다 한 번 하는 일은 가르치는 게 더 힘듭니다.</div>
+            <div class="cri-detail">매일, 매주 똑같이 반복되는 '고통스러운' 작업을 찾으세요.</div>
+        </div>
+        <div class="criteria-card">
+            <div class="cri-head"><span class="cri-icon">💻</span><span class="cri-title">디지털인가?</span></div>
+            <div class="cri-desc">AI는 컴퓨터 속 파일, 텍스트만 볼 수 있습니다.</div>
+            <div class="cri-detail">컴퓨터 파일, 텍스트로 된 일만 가능합니다. 현장 업무는 불가!</div>
+        </div>
+        <div class="criteria-card">
+            <div class="cri-head"><span class="cri-icon">📏</span><span class="cri-title">규칙이 있는가?</span></div>
+            <div class="cri-desc">"눈치껏 해"는 못 알아듣습니다.</div>
+            <div class="cri-detail">"A면 B해라"라고 글로 조건을 쓸 수 있어야 합니다.</div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-title">Step 1. 업무 쪼개기</div>
+        <div class="section-desc">내 대표 업무 하나를 골라 과정을 적어보세요.</div>
+        
+        <button class="sample-btn" onclick="fillSample()">🪄 예시 자동 입력 (분기 리뷰)</button>
+
+        <div id="task-input-area">
+            <input type="text" class="input-box" placeholder="단계 1 (예: 자료 수집)">
+            <input type="text" class="input-box" placeholder="단계 2 (예: 엑셀 정리)">
+        </div>
+        <div style="text-align:center; margin-top:8px;">
+            <button onclick="addNewInput()" style="background:none; border:none; color:#888; font-weight:600; cursor:pointer;">+ 단계 더 추가하기</button>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-title">Step 2. 진단하기</div>
+        <div class="section-desc">버튼 3개를 눌러 <b>초록색</b>을 찾으세요!<br>(2개 이상 켜지면 AI에게 맡기세요)</div>
+        <div id="card-area">
+            <div style="text-align:center; padding:30px; color:#ccc;">위에서 단계를 입력하면 카드가 나옵니다.</div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-title">Final. 나만의 AI 만들기</div>
+        <div class="section-desc">매번 설명하지 마세요. 기억하는 AI를 만드세요.</div>
+
+        <div class="explainer-box">
+            <div class="ex-nav">
+                <div class="ex-btn active" onclick="showEx('gpt')">🤖 GPTs</div>
+                <div class="ex-btn" onclick="showEx('gem')">💎 Gems</div>
+            </div>
+
+            <div id="ex-gpt" class="ex-content show">
+                <div class="ex-desc">
+                    <b>OpenAI GPTs</b>는 코딩 없이 만드는 챗봇입니다.<br>
+                    '구성(Configure)' 탭에서 지침을 입력하세요.
+                </div>
+                
+                <div class="ui-gpt-container">
+                    <div class="ui-gpt-left">
+                        <div class="ui-gpt-tab">
+                            <span class="ui-tab-item">만들기</span>
+                            <span class="ui-tab-item active">구성</span>
+                        </div>
+                        <span class="ui-label">이름</span>
+                        <div class="ui-input-fake ui-gpt-input"></div>
+                        <span class="ui-label">지침 (Instructions)</span>
+                        <div class="ui-gpt-area"></div>
+                        <span class="ui-label">지식 (파일 업로드)</span>
+                        <div class="ui-input-fake ui-gpt-input"></div>
+                    </div>
+                    <div class="ui-gpt-right">
+                        <div style="width:30px; height:30px; background:#f0f0f0; border-radius:50%;"></div>
+                    </div>
+                </div>
+
+                <a href="https://chatgpt.com/gpts/editor" target="_blank" class="ex-link-btn gpt">
+                    GPTs 만들러 가기 ↗
+                </a>
+            </div>
+
+            <div id="ex-gem" class="ex-content">
+                <div class="ex-desc">
+                    <b>Gemini Gems</b>는 구글 앱과 연동되는 전문가입니다.<br>
+                    Gem 관리자에서 지침을 입력하세요.
+                </div>
+                
+                <div class="ui-gem-container">
+                    <div class="ui-gem-left">
+                        <div class="ui-gem-header">✨ 새 Gem</div>
+                        <span class="ui-label">이름</span>
+                        <div class="ui-input-fake ui-gem-input"></div>
+                        <span class="ui-label">요청 사항 (Instructions)</span>
+                        <div class="ui-gem-area"></div>
+                        <div class="ui-gem-knowledge">
+                            <span>지식 (파일 추가)</span>
+                            <span>+</span>
+                        </div>
+                    </div>
+                    <div class="ui-gem-right">
+                        <div style="font-size:20px;">💎</div>
+                    </div>
+                </div>
+
+                <a href="https://gemini.google.com/gems/create" target="_blank" class="ex-link-btn gem">
+                    Gemini Gems 만들러 가기 ↗
+                </a>
+            </div>
+        </div>
+
+        <div class="section-desc" style="margin-bottom:12px; font-weight:700; color:#333;">
+            👇 아래 명함은 예시입니다.<br>여러분의 상황에 맞게 수정해서 만들어보세요!
+        </div>
+
+        <div class="id-card-container" onclick="flipCard()">
+            <div class="id-card" id="myIdCard">
+                <div class="id-front">
+                    <div class="id-header">
+                        <span class="chip-white">CUSTOM AI (예시)</span>
+                        <span style="font-size:24px;">🆔</span>
+                    </div>
+                    <div class="id-role">분기 리뷰 담당 비서</div>
+                    <div class="id-desc">
+                        매 분기 반복되는 데이터 수집과 초안 작성을 전담합니다.<br><br>
+                        <b>[특기]</b> 엑셀 요약, 보고서 말투
+                    </div>
+                    <div class="flip-hint">터치해서 예시 프롬프트 보기 ↻</div>
+                </div>
+                
+                <div class="id-back">
+                    <div style="display:flex; justify-content:space-between; width:100%; color:#4CD964; font-weight:700; font-size:14px; margin-bottom:8px;">
+                        <span>System Prompt (Example)</span>
+                        <span>📋</span>
+                    </div>
+                    <div class="prompt-box" id="promptText">[Role]
+너는 15년 차 베테랑 기획 팀장이야.
+
+[Task]
+내가 업로드하는 엑셀 매출 데이터와 회의록 텍스트를 분석해서, 경영진 보고용 '분기 리뷰 보고서 초안'을 작성해 줘.
+
+[Format]
+1. 핵심 요약 (3줄 이내, 두괄식)
+2. 주요 성과 지표 (Table 형식)
+3. 잘된 점 및 아쉬운 점 (Bullet Point)
+4. 다음 분기 액션 아이템
+
+[Constraints]
+- 톤앤매너: 건조하고 신뢰감 있는 '보고서체' (합쇼체)
+- 수치 데이터는 절대 왜곡하지 말고 그대로 인용할 것.
+- 모르는 내용은 지어내지 말고 "데이터 없음"으로 표기할 것.]</div>
+                    <button class="copy-btn-sm" onclick="copyPrompt(event)">프롬프트 복사하기</button>
+                    <div class="flip-hint" style="color:#888; margin-top:8px;">앞면으로 돌리기 ↻</div>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <div class="sticky-footer">
+        <button class="cta-btn" onclick="location.href='chapter5.html'">
+            내 업무 해부 완료! (Ch 5로 이동) 🚀
+        </button>
+    </div>
+    
+    <div id="toast">복사 완료! GPT/Gem 설정에 붙여넣으세요.</div>
+
+</div>
+
+<script>
+    // 1. Task Input & Cards
+    function addNewInput() {
+        const area = document.getElementById('task-input-area');
+        const input = document.createElement('input');
+        input.type = "text"; input.className = "input-box"; input.placeholder = "다음 단계 입력...";
+        input.addEventListener('input', updateCards);
+        area.appendChild(input);
+    }
+
+    function fillSample() {
+        const area = document.getElementById('task-input-area');
+        area.innerHTML = ''; 
+        ["자료 수집", "엑셀 정리", "보고서 초안", "피드백 수정"].forEach(txt => {
+            const input = document.createElement('input');
+            input.type = "text"; input.className = "input-box"; input.value = txt;
+            input.addEventListener('input', updateCards);
+            area.appendChild(input);
+        });
+        updateCards();
+    }
+
+    function updateCards() {
+        const inputVals = Array.from(document.querySelectorAll('.input-box')).map(i=>i.value).filter(v=>v.trim()!=="");
+        const cardArea = document.getElementById('card-area');
+        if(inputVals.length === 0) {
+            cardArea.innerHTML = '<div style="text-align:center; padding:30px; color:#ccc;">위에서 단계를 입력하면 카드가 나옵니다.</div>';
+            return;
+        }
+        cardArea.innerHTML = '';
+        inputVals.forEach((val, idx) => {
+            const card = document.createElement('div');
+            card.className = "task-card level-0";
+            card.id = `card-${idx}`;
+            card.innerHTML = `
+                <div class="card-top">
+                    <span class="step-badge">STEP ${idx+1}</span>
+                    <span class="ai-badge">✨ AI 추천!</span>
+                </div>
+                <div class="task-text">${val}</div>
+                <div class="check-row">
+                    <div class="check-btn" onclick="toggleBtn(this, ${idx})">🔁 반복</div>
+                    <div class="check-btn" onclick="toggleBtn(this, ${idx})">💻 디지털</div>
+                    <div class="check-btn" onclick="toggleBtn(this, ${idx})">📏 규칙</div>
+                </div>
+            `;
+            cardArea.appendChild(card);
+        });
+    }
+
+    function toggleBtn(btn, idx) {
+        btn.classList.toggle('active');
+        const card = document.getElementById(`card-${idx}`);
+        const count = card.querySelectorAll('.check-btn.active').length;
+        
+        card.className = "task-card"; 
+        if(count === 3) card.classList.add("level-2");
+        else if(count === 2) card.classList.add("level-2");
+        else if(count === 1) card.classList.add("level-1");
+        else card.classList.add("level-0");
+    }
+
+    // 2. Custom AI Explainer Tab
+    function showEx(type) {
+        document.querySelectorAll('.ex-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.ex-content').forEach(c => c.classList.remove('show'));
+        
+        if(type === 'gpt') {
+            document.querySelectorAll('.ex-btn')[0].classList.add('active');
+            document.getElementById('ex-gpt').classList.add('show');
+        } else {
+            document.querySelectorAll('.ex-btn')[1].classList.add('active');
+            document.getElementById('ex-gem').classList.add('show');
+        }
+    }
+
+    // 3. ID Card Flip & Copy
+    function flipCard() {
+        document.getElementById('myIdCard').classList.toggle('flipped');
+    }
+
+    function copyPrompt(e) {
+        e.stopPropagation(); 
+        const text = document.getElementById('promptText').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        });
+    }
+
+</script>
+
+</body>
+</html>
